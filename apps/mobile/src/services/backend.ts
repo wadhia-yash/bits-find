@@ -8,6 +8,10 @@
  *
  * Phase 1 pins the local branch regardless of what app.json holds — the initial
  * POC is meant to run with no backend infrastructure at all.
+ *
+ * When app.json also sets `apiBaseUrl`, data calls go to the REST API in
+ * api.ts instead of Firestore/Storage. Firebase Auth stays and supplies the
+ * bearer token.
  */
 
 import { collectionGroup, getDocs, query, where } from 'firebase/firestore';
@@ -16,6 +20,7 @@ import { CampusAlert, CampusId, Handover, Item, Match, User } from '../types';
 import { features } from '../config/phase';
 import { firebaseEnabled, firebaseDb } from './firebase/config';
 import { makeThumbnail } from './images';
+import * as api from './api';
 
 import * as localAuth from './auth';
 import {
@@ -40,6 +45,9 @@ import {
 
 /** Firebase runs only from the phase that introduces the backend onwards. */
 export const isFirebase = features.cloudBackend && firebaseEnabled;
+
+/** Data over the REST API, auth still on Firebase. */
+export const isApi = isFirebase && api.apiEnabled;
 
 /* ------------------------------------------------------------------- auth */
 
@@ -124,19 +132,23 @@ export async function prepare(): Promise<void> {
 
 export const items = {
   byCampus(campusId: CampusId): Promise<Item[]> {
+    if (isApi) return api.items.byCampus(campusId);
     return isFirebase ? fbItems.byCampus(campusId) : localItems.byCampus(campusId);
   },
 
   byId(id: string, campusId: CampusId): Promise<Item | undefined> {
+    if (isApi) return api.items.byId(id, campusId);
     return isFirebase ? fbItems.byId(id, campusId) : localItems.byId(id, campusId);
   },
 
   async create(input: Omit<Item, 'id' | 'createdAt' | 'expiresAt' | 'status'>): Promise<Item> {
+    if (isApi) return api.items.create(input);
     return isFirebase ? fbItems.create(input) : localItems.create(input);
   },
 
   async update(id: string, actorId: string, patch: Partial<Item>): Promise<void> {
-    if (isFirebase) await fbItems.update(id, actorId, patch);
+    if (isApi) await api.items.update(id, patch);
+    else if (isFirebase) await fbItems.update(id, actorId, patch);
     else await localItems.update(id, actorId, patch);
   },
 };
@@ -151,6 +163,9 @@ export const matches = {
    * rest — never a scan, which is also all the rules would allow.
    */
   async forUser(uid: string, visibleItems: Item[]): Promise<Match[]> {
+    // The server works out "mine" from the token.
+    if (isApi) return api.matches.forUser();
+
     if (!isFirebase) {
       const all = await localMatches.all();
       const ownerByItem = new Map(visibleItems.map((i) => [i.id, i.ownerId]));
@@ -196,11 +211,13 @@ export const matches = {
   },
 
   async create(input: Omit<Match, 'id' | 'createdAt' | 'status'>): Promise<Match> {
+    if (isApi) return api.matches.create(input);
     return isFirebase ? fbMatches.create(input) : localMatches.create(input);
   },
 
   async update(itemId: string, matchId: string, patch: Partial<Match>): Promise<void> {
-    if (isFirebase) await fbMatches.update(itemId, matchId, patch);
+    if (isApi) await api.matches.update(itemId, matchId, patch);
+    else if (isFirebase) await fbMatches.update(itemId, matchId, patch);
     else await localMatches.update(matchId, patch);
   },
 };
@@ -209,6 +226,7 @@ export const matches = {
 
 export const handovers = {
   async forItems(visibleItems: Item[]): Promise<Handover[]> {
+    if (isApi) return api.handovers.forItems(visibleItems.map((i) => i.id));
     if (!isFirebase) {
       const all = await localHandovers.all();
       const ids = new Set(visibleItems.map((i) => i.id));
@@ -219,15 +237,18 @@ export const handovers = {
   },
 
   async forItem(itemId: string): Promise<Handover[]> {
+    if (isApi) return api.handovers.forItem(itemId);
     return isFirebase ? fbHandovers.forItem(itemId) : localHandovers.forItem(itemId);
   },
 
   async create(input: Omit<Handover, 'id' | 'submittedAt'>): Promise<Handover> {
+    if (isApi) return api.handovers.create(input);
     return isFirebase ? fbHandovers.create(input) : localHandovers.create(input);
   },
 
   async update(id: string, patch: Partial<Handover>): Promise<void> {
-    if (isFirebase) await fbHandovers.update(id, patch);
+    if (isApi) await api.handovers.update(id, patch);
+    else if (isFirebase) await fbHandovers.update(id, patch);
     else await localHandovers.update(id, patch);
   },
 };
@@ -237,16 +258,18 @@ export const handovers = {
 export const alerts = {
   async byCampus(campusId: CampusId): Promise<CampusAlert[]> {
     if (!features.campusAlerts) return [];
+    if (isApi) return api.alerts.byCampus(campusId);
     return isFirebase ? fbAlerts.byCampus(campusId) : localAlerts.byCampus(campusId);
   },
 
-  /** On Firebase the alert row is written by the Cloud Function, not the client. */
+  /** On Firebase / the API the alert row is written server-side, not by the client. */
   async create(input: Omit<CampusAlert, 'id' | 'createdAt' | 'read'>): Promise<void> {
     if (isFirebase || !features.campusAlerts) return;
     await localAlerts.create(input);
   },
 
   async markAllRead(campusId: CampusId): Promise<void> {
+    if (isApi && features.campusAlerts) return api.alerts.markAllRead(campusId);
     if (isFirebase || !features.campusAlerts) return;
     await localAlerts.markAllRead(campusId);
   },
@@ -256,7 +279,8 @@ export const alerts = {
 
 export const users = {
   async update(uid: string, patch: Partial<User>, current: User): Promise<void> {
-    if (isFirebase) await fbUsers.update(uid, patch);
+    if (isApi) await api.users.update(uid, patch);
+    else if (isFirebase) await fbUsers.update(uid, patch);
     else await localUsers.upsert({ ...current, ...patch, uid });
   },
 };
@@ -282,7 +306,13 @@ export async function uploadImage(
   if (!localUri) return undefined;
   if (!isFirebase) return localUri;
 
-  if (!storageUnavailable) {
+  if (isApi) {
+    try {
+      return await api.uploadImage(localUri, campusId);
+    } catch {
+      // Upload endpoint down or missing — fall through to the inline thumbnail.
+    }
+  } else if (!storageUnavailable) {
     try {
       return await uploadItemImage(localUri, campusId, uid);
     } catch {

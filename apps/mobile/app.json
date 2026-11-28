@@ -34,6 +34,7 @@
     },
     "extra": {
       "phase": 3,
+      "apiBaseUrl": "",
       "firebase": {
         "apiKey": "AIzaSyCS9p2oGo87HRBUulULNMsWz-tRb_ajUJ8",
         "authDomain": "bits-find.firebaseapp.com",
