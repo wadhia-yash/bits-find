@@ -1,0 +1,14 @@
+// Mobile REST API. Service account secrets: see README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bits-find-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-05-15",
+  "vars": {
+    "FIREBASE_PROJECT_ID": "bits-find",
+    "FIREBASE_STORAGE_BUCKET": "bits-find.firebasestorage.app"
+  },
+  // 14-day expiry sweep, daily at 03:00 IST.
+  "triggers": { "crons": ["30 21 * * *"] },
+  "observability": { "enabled": true }
+}

@@ -54,6 +54,7 @@ buildapk.bat
 .next/
 .vinext/
 .wrangler/
+.dev.vars
 .sites-runtime/
 apps/web/next-env.d.ts
 apps/web/.env*
