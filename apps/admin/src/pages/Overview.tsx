@@ -1,3 +1,4 @@
+import { USE_MOCK_API } from '../api/client';
 import { BarList } from '../components/BarList';
 import { ItemsTable } from '../components/ItemsTable';
 import { LocationChart } from '../components/LocationChart';
@@ -19,7 +20,7 @@ export function Overview({ org, branchId, items, showBranch }: PageProps) {
   return (
     <>
       <div className="stat-grid">
-        <StatCard label="Items reported" value={String(stats.reported)} note="In this sample" />
+        <StatCard label="Items reported" value={String(stats.reported)} note={USE_MOCK_API ? 'In this sample' : 'All requests'} />
         <StatCard label="Returned" value={String(stats.returned)} note="Owner confirmed" />
         <StatCard label="Recovery rate" value={`${stats.recoveryRate}%`} note="Returned ÷ reported" highlight />
         <StatCard label="Pending matches" value={String(stats.pendingMatches)} note="Awaiting confirmation" />

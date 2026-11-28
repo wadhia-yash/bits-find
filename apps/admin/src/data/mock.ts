@@ -1,7 +1,8 @@
 /**
  * Sample data, generated from each organization's config.
  * Same seed gives the same data every time, so the demo never changes.
- * This file is the only thing to replace when real data (Firebase) is connected.
+ * Pages never import this file: the mock API (src/api/mock/server.ts) serves it as
+ * API responses, and pages fetch it through the SWR hooks in src/api/hooks.ts.
  */
 
 import { ORGANIZATIONS } from '../config/organizations';

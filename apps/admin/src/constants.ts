@@ -14,3 +14,12 @@ export const RECENT_ITEMS_LIMIT = 8;
 
 /** Label used when grouping every non-screen place together. */
 export const COMMON_AREAS_LABEL = 'Common areas';
+
+/** Browser storage key for the sign-in token. */
+export const TOKEN_STORAGE_KEY = 'lnf-admin-token';
+
+/** Mock API: tokens it hands out start with this. */
+export const MOCK_TOKEN_PREFIX = 'mock-token.';
+
+/** Mock API: random delay range for every response, so loading states show. */
+export const MOCK_DELAY_MS = { min: 250, max: 650 };
