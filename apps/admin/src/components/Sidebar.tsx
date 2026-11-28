@@ -1,9 +1,10 @@
 import { NavLink } from 'react-router-dom';
+import { USE_MOCK_API } from '../api/client';
 import { PRODUCT_NAME } from '../constants';
 import { ROUTES } from '../routes';
 import type { SidebarProps } from '../types';
 
-export function Sidebar({ org, orgs, onOrgChange }: SidebarProps) {
+export function Sidebar({ org, orgs, onOrgChange, user, onSignOut }: SidebarProps) {
   return (
     <aside className="sidebar" aria-label="Main navigation">
       <div className="brand">
@@ -40,7 +41,18 @@ export function Sidebar({ org, orgs, onOrgChange }: SidebarProps) {
           </NavLink>
         ))}
       </nav>
-      <p className="sidebar-note">Showing sample data. Not connected to Firebase yet.</p>
+      <div className="sidebar-foot">
+        {USE_MOCK_API && <p className="sidebar-note">Showing sample data from the mock API.</p>}
+        <div className="user-box">
+          <div className="user-info">
+            <span className="user-name">{user.name}</span>
+            <span className="user-email">{user.email}</span>
+          </div>
+          <button type="button" className="signout-btn" onClick={onSignOut}>
+            Sign out
+          </button>
+        </div>
+      </div>
     </aside>
   );
 }

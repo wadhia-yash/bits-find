@@ -3,6 +3,7 @@
  * (A component's "props" are the values passed into it.)
  */
 
+import type { AdminUser } from './api';
 import type { AdminHandover, AdminItem, HandoverStatus, ItemStatus } from './domain';
 import type { OrganizationConfig } from './organization';
 import type { CountStat, GroupStat } from './stats';
@@ -22,9 +23,20 @@ export interface PageProps {
 
 export interface SidebarProps {
   org: OrganizationConfig;
-  /** Every organization available. The switcher only appears when there are two or more. */
+  /** Every organization this admin may see. The switcher only appears when there are two or more. */
   orgs: OrganizationConfig[];
   onOrgChange: (orgId: string) => void;
+  /** Signed-in admin, shown at the bottom with a sign-out button. */
+  user: AdminUser;
+  onSignOut: () => void;
+}
+
+export interface DataStateProps {
+  /** True while the first load is still running. */
+  loading: boolean;
+  /** Message to show when loading failed. */
+  error?: string;
+  onRetry: () => void;
 }
 
 export interface StatCardProps {
