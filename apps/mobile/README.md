@@ -142,6 +142,14 @@ on Firebase: deploy
 alert fan-out and the 14-day expiry sweep. Without it everything else works; you
 just do not get an OS banner.
 
+### REST API (optional)
+
+Setting `expo.extra.apiBaseUrl` routes data through the Cloudflare Worker in
+[`../api`](../api) instead of straight to Firestore/Storage; sign-in stays on Firebase.
+Deploy the Worker first ([`../api/README.md`](../api/README.md)), then paste the URL that
+`wrangler deploy` prints into `apiBaseUrl` and restart Metro. Leave it as `""` to keep
+the behaviour above. Endpoints are in [`docs/API.md`](docs/API.md).
+
 ## Building an APK
 
 ```bash

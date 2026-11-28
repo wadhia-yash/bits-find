@@ -155,7 +155,9 @@ export const alerts = {
 
 export const users = {
   update(uid: string, patch: Partial<User>): Promise<void> {
-    return request('PATCH', `/users/${uid}`, patch);
+    // JSON drops undefined, so a cleared phone number has to go as null.
+    const body = 'phoneOptional' in patch ? { ...patch, phoneOptional: patch.phoneOptional ?? null } : patch;
+    return request('PATCH', `/users/${uid}`, body);
   },
 };
 
